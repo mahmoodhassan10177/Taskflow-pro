@@ -1,8 +1,16 @@
+// Set unreadable saved data aside so the app can still start
+try {
+  const saved = JSON.parse(localStorage.getItem('taskflow_tasks') || 'null');
+  if (saved !== null && !(Array.isArray(saved) && saved.every(t => t && typeof t === 'object'))) throw new Error('bad data');
+} catch (e) {
+  localStorage.setItem('taskflow_tasks_backup', localStorage.getItem('taskflow_tasks'));
+  localStorage.removeItem('taskflow_tasks');
+}
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const today = new Date();
+let today = new Date();
 const dateKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-const todayKey = dateKey(today);
+let todayKey = dateKey(today);
 let tasks = JSON.parse(localStorage.getItem('taskflow_tasks') || 'null') || [
   { id: 1, title: 'Polish personal portfolio', description: 'Review spacing, typography and responsive layout.', date: todayKey, priority: 'high', done: false, created: Date.now() - 5000 },
   { id: 2, title: 'Practice JavaScript fundamentals', description: 'Spend 30 focused minutes on array methods.', date: todayKey, priority: 'medium', done: false, created: Date.now() - 4000 },
@@ -13,7 +21,16 @@ let editingId = null;
 const save = () => localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
 const formatDate = (s) => s ? new Date(`${s}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No due date';
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function showToast(message) { const t = $('#toast'); t.textContent = message; t.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => t.classList.remove('show'), 2200) }
+function showToast(message, onUndo) {
+  const t = $('#toast'); t.textContent = message; t.classList.toggle('has-action', !!onUndo);
+  if (onUndo) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Undo';
+    b.onclick = () => { t.classList.remove('show', 'has-action'); b.remove(); onUndo() };
+    t.append(b);
+  }
+  t.classList.add('show'); clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { t.classList.remove('show', 'has-action'); t.querySelector('button')?.remove() }, onUndo ? 5000 : 2200)
+}
 function updateStats() {
   const total = tasks.length, done = tasks.filter(t => t.done).length, active = total - done, rate = total ? Math.round(done / total * 100) : 0;
   $('#total-stat').textContent = total; $('#active-stat').textContent = active; $('#done-stat').textContent = done; $('#rate-stat').textContent = rate + '%';
@@ -64,16 +81,32 @@ $('#task-form').addEventListener('submit', e => {
 });
 $('#add-open').onclick = () => openModal(); $('#empty-add').onclick = () => openModal(); $('#modal-close').onclick = closeModal; $('#cancel-task').onclick = closeModal;
 $('#modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal-backdrop').classList.contains('show')) closeModal() });
 $('#task-list').addEventListener('click', e => {
   const check = e.target.closest('[data-check]'); if (check) { const id = Number(check.dataset.check); tasks = tasks.map(t => t.id === id ? { ...t, done: check.checked } : t); save(); render(); showToast(check.checked ? 'Nice work — task completed' : 'Task moved back to active'); return }
   const edit = e.target.closest('[data-edit]'); if (edit) { openModal(tasks.find(t => t.id === Number(edit.dataset.edit))); return }
-  const del = e.target.closest('[data-delete]'); if (del) { tasks = tasks.filter(t => t.id !== Number(del.dataset.delete)); save(); render(); showToast('Task deleted') }
+  const del = e.target.closest('[data-delete]'); if (del) {
+    const index = tasks.findIndex(t => t.id === Number(del.dataset.delete)); if (index < 0) return;
+    const [removed] = tasks.splice(index, 1); save(); render();
+    showToast('Task deleted', () => { tasks.splice(index, 0, removed); save(); render() });
+  }
 });
+document.addEventListener('click', e => { if (!e.target.closest('#sidebar, #menu-toggle')) $('#sidebar').classList.remove('open') });
 $$('.nav-link').forEach(btn => btn.addEventListener('click', () => { currentView = btn.dataset.view; $$('.nav-link').forEach(b => b.classList.toggle('active', b === btn)); render(); $('#sidebar').classList.remove('open') }));
 $('#search-input').addEventListener('input', render); $('#sort-select').addEventListener('change', render);
-$('#clear-completed').onclick = () => { const n = tasks.filter(t => t.done).length; if (!n) { showToast('No completed tasks to clear'); return } tasks = tasks.filter(t => !t.done); save(); render(); showToast(`${n} completed task${n === 1 ? '' : 's'} cleared`) };
+$('#clear-completed').onclick = () => { const n = tasks.filter(t => t.done).length; if (!n) { showToast('No completed tasks to clear'); return } if (!confirm(`Delete ${n} completed task${n === 1 ? '' : 's'}?`)) return; tasks = tasks.filter(t => !t.done); save(); render(); showToast(`${n} completed task${n === 1 ? '' : 's'} cleared`) };
 $('#theme-toggle').onclick = () => { document.body.classList.toggle('dark'); localStorage.setItem('taskflow_dark', document.body.classList.contains('dark')) };
 if (localStorage.getItem('taskflow_dark') === 'true') document.body.classList.add('dark');
 $('#menu-toggle').onclick = () => $('#sidebar').classList.toggle('open');
-$('#date-chip').textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+const showDate = () => { $('#date-chip').textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase() };
+// Keep "today" correct when the tab stays open past midnight
+function refreshDate() {
+  const now = new Date(), changed = dateKey(now) !== todayKey, newHour = now.getHours() !== today.getHours();
+  today = now; todayKey = dateKey(now);
+  if (changed) showDate();
+  if (changed || newHour) render();
+}
+setInterval(refreshDate, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDate() });
+showDate();
 render();

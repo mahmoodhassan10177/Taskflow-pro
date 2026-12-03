@@ -588,7 +588,8 @@
      transition: .2s
  }
 
- .task-item:hover .task-actions {
+ .task-item:hover .task-actions,
+ .task-item:focus-within .task-actions {
      opacity: 1
  }
 
@@ -926,6 +927,19 @@
      transform: translate(-50%, 0)
  }
 
+ .toast.has-action {
+     pointer-events: auto
+ }
+
+ .toast-undo {
+     border: 0;
+     background: transparent;
+     color: #b8adff;
+     font-weight: 700;
+     margin-left: 12px;
+     padding: 0
+ }
+
  @keyframes fade {
      from {
          opacity: 0;
@@ -958,6 +972,34 @@
      --muted: #999bad;
      --line: #2c2d3c;
      --shadow: 0 12px 35px #0002
+ }
+
+ body.dark .purple {
+     background: #2a2647
+ }
+
+ body.dark .orange {
+     background: #3a2d22
+ }
+
+ body.dark .green {
+     background: #1c342d
+ }
+
+ body.dark .blue {
+     background: #1e2c42
+ }
+
+ body.dark .priority.high {
+     background: #3b2826
+ }
+
+ body.dark .priority.medium {
+     background: #3a2f22
+ }
+
+ body.dark .priority.low {
+     background: #1c342d
  }
 
  body.dark .tip-card {
