@@ -960,6 +960,34 @@
      --shadow: 0 12px 35px #0002
  }
 
+ body.dark .purple {
+     background: #2a2647
+ }
+
+ body.dark .orange {
+     background: #3a2d22
+ }
+
+ body.dark .green {
+     background: #1c342d
+ }
+
+ body.dark .blue {
+     background: #1e2c42
+ }
+
+ body.dark .priority.high {
+     background: #3b2826
+ }
+
+ body.dark .priority.medium {
+     background: #3a2f22
+ }
+
+ body.dark .priority.low {
+     background: #1c342d
+ }
+
  body.dark .tip-card {
      background: #28243e;
      border-color: #393251;
