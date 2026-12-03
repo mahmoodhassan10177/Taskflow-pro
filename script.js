@@ -1,3 +1,11 @@
+// Set unreadable saved data aside so the app can still start
+try {
+  const saved = JSON.parse(localStorage.getItem('taskflow_tasks') || 'null');
+  if (saved !== null && !(Array.isArray(saved) && saved.every(t => t && typeof t === 'object'))) throw new Error('bad data');
+} catch (e) {
+  localStorage.setItem('taskflow_tasks_backup', localStorage.getItem('taskflow_tasks'));
+  localStorage.removeItem('taskflow_tasks');
+}
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const today = new Date();
