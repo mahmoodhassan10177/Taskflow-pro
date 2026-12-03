@@ -64,6 +64,7 @@ $('#task-form').addEventListener('submit', e => {
 });
 $('#add-open').onclick = () => openModal(); $('#empty-add').onclick = () => openModal(); $('#modal-close').onclick = closeModal; $('#cancel-task').onclick = closeModal;
 $('#modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal() });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal-backdrop').classList.contains('show')) closeModal() });
 $('#task-list').addEventListener('click', e => {
   const check = e.target.closest('[data-check]'); if (check) { const id = Number(check.dataset.check); tasks = tasks.map(t => t.id === id ? { ...t, done: check.checked } : t); save(); render(); showToast(check.checked ? 'Nice work — task completed' : 'Task moved back to active'); return }
   const edit = e.target.closest('[data-edit]'); if (edit) { openModal(tasks.find(t => t.id === Number(edit.dataset.edit))); return }
