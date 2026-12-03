@@ -13,7 +13,16 @@ let editingId = null;
 const save = () => localStorage.setItem('taskflow_tasks', JSON.stringify(tasks));
 const formatDate = (s) => s ? new Date(`${s}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No due date';
 const escapeHTML = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function showToast(message) { const t = $('#toast'); t.textContent = message; t.classList.add('show'); clearTimeout(showToast.timer); showToast.timer = setTimeout(() => t.classList.remove('show'), 2200) }
+function showToast(message, onUndo) {
+  const t = $('#toast'); t.textContent = message; t.classList.toggle('has-action', !!onUndo);
+  if (onUndo) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-undo'; b.textContent = 'Undo';
+    b.onclick = () => { t.classList.remove('show', 'has-action'); b.remove(); onUndo() };
+    t.append(b);
+  }
+  t.classList.add('show'); clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { t.classList.remove('show', 'has-action'); t.querySelector('button')?.remove() }, onUndo ? 5000 : 2200)
+}
 function updateStats() {
   const total = tasks.length, done = tasks.filter(t => t.done).length, active = total - done, rate = total ? Math.round(done / total * 100) : 0;
   $('#total-stat').textContent = total; $('#active-stat').textContent = active; $('#done-stat').textContent = done; $('#rate-stat').textContent = rate + '%';
@@ -68,7 +77,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal-
 $('#task-list').addEventListener('click', e => {
   const check = e.target.closest('[data-check]'); if (check) { const id = Number(check.dataset.check); tasks = tasks.map(t => t.id === id ? { ...t, done: check.checked } : t); save(); render(); showToast(check.checked ? 'Nice work — task completed' : 'Task moved back to active'); return }
   const edit = e.target.closest('[data-edit]'); if (edit) { openModal(tasks.find(t => t.id === Number(edit.dataset.edit))); return }
-  const del = e.target.closest('[data-delete]'); if (del) { tasks = tasks.filter(t => t.id !== Number(del.dataset.delete)); save(); render(); showToast('Task deleted') }
+  const del = e.target.closest('[data-delete]'); if (del) {
+    const index = tasks.findIndex(t => t.id === Number(del.dataset.delete)); if (index < 0) return;
+    const [removed] = tasks.splice(index, 1); save(); render();
+    showToast('Task deleted', () => { tasks.splice(index, 0, removed); save(); render() });
+  }
 });
 document.addEventListener('click', e => { if (!e.target.closest('#sidebar, #menu-toggle')) $('#sidebar').classList.remove('open') });
 $$('.nav-link').forEach(btn => btn.addEventListener('click', () => { currentView = btn.dataset.view; $$('.nav-link').forEach(b => b.classList.toggle('active', b === btn)); render(); $('#sidebar').classList.remove('open') }));
