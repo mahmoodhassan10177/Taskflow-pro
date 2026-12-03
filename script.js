@@ -69,6 +69,7 @@ $('#task-list').addEventListener('click', e => {
   const edit = e.target.closest('[data-edit]'); if (edit) { openModal(tasks.find(t => t.id === Number(edit.dataset.edit))); return }
   const del = e.target.closest('[data-delete]'); if (del) { tasks = tasks.filter(t => t.id !== Number(del.dataset.delete)); save(); render(); showToast('Task deleted') }
 });
+document.addEventListener('click', e => { if (!e.target.closest('#sidebar, #menu-toggle')) $('#sidebar').classList.remove('open') });
 $$('.nav-link').forEach(btn => btn.addEventListener('click', () => { currentView = btn.dataset.view; $$('.nav-link').forEach(b => b.classList.toggle('active', b === btn)); render(); $('#sidebar').classList.remove('open') }));
 $('#search-input').addEventListener('input', render); $('#sort-select').addEventListener('change', render);
 $('#clear-completed').onclick = () => { const n = tasks.filter(t => t.done).length; if (!n) { showToast('No completed tasks to clear'); return } tasks = tasks.filter(t => !t.done); save(); render(); showToast(`${n} completed task${n === 1 ? '' : 's'} cleared`) };
