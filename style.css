@@ -926,6 +926,19 @@
      transform: translate(-50%, 0)
  }
 
+ .toast.has-action {
+     pointer-events: auto
+ }
+
+ .toast-undo {
+     border: 0;
+     background: transparent;
+     color: #b8adff;
+     font-weight: 700;
+     margin-left: 12px;
+     padding: 0
+ }
+
  @keyframes fade {
      from {
          opacity: 0;
