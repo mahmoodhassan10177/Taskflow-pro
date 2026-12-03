@@ -8,9 +8,9 @@ try {
 }
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
-const today = new Date();
+let today = new Date();
 const dateKey = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-const todayKey = dateKey(today);
+let todayKey = dateKey(today);
 let tasks = JSON.parse(localStorage.getItem('taskflow_tasks') || 'null') || [
   { id: 1, title: 'Polish personal portfolio', description: 'Review spacing, typography and responsive layout.', date: todayKey, priority: 'high', done: false, created: Date.now() - 5000 },
   { id: 2, title: 'Practice JavaScript fundamentals', description: 'Spend 30 focused minutes on array methods.', date: todayKey, priority: 'medium', done: false, created: Date.now() - 4000 },
@@ -98,5 +98,15 @@ $('#clear-completed').onclick = () => { const n = tasks.filter(t => t.done).leng
 $('#theme-toggle').onclick = () => { document.body.classList.toggle('dark'); localStorage.setItem('taskflow_dark', document.body.classList.contains('dark')) };
 if (localStorage.getItem('taskflow_dark') === 'true') document.body.classList.add('dark');
 $('#menu-toggle').onclick = () => $('#sidebar').classList.toggle('open');
-$('#date-chip').textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
+const showDate = () => { $('#date-chip').textContent = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase() };
+// Keep "today" correct when the tab stays open past midnight
+function refreshDate() {
+  const now = new Date(), changed = dateKey(now) !== todayKey, newHour = now.getHours() !== today.getHours();
+  today = now; todayKey = dateKey(now);
+  if (changed) showDate();
+  if (changed || newHour) render();
+}
+setInterval(refreshDate, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDate() });
+showDate();
 render();
